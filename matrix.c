@@ -559,7 +559,7 @@ uint16_t calibration_measure_all_valid_keys(uint8_t time, uint8_t reps, bool loo
 }
 
 #if CAPSENSE_CAL_ENABLED
-#if defined(BOOTMAGIC_ENABLE) || defined(BOOTMAGIC_LITE)
+#if defined(BOOTMAGIC_ENABLE)
 #error "Calibration is not supported in conjunction with BOOTMAGIC, because calibration requires that no keys are pressed while the keyboard is plugged in"
 #endif
 #endif

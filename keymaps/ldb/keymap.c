@@ -14,6 +14,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include QMK_KEYBOARD_H
+#include "version.h"
 #include "features/socd_cleaner.h"
 
 // Defines names for use in layer keycodes and the keymap
@@ -27,7 +28,8 @@ enum layer_names {
 enum custom_keycodes {
     MEME_ = SAFE_RANGE,
     TOGG_RA, WAVE,
-    SOCDON, SOCDOFF
+    SOCDON, SOCDOFF,
+    DIAG
 };
 
 #define RSTGPU LGUI(LCTL(LSFT(KC_B)))
@@ -73,7 +75,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         KC_TRNS,     KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,     KC_TRNS, KC_TRNS, KC_TRNS,
 
         KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,    KC_TRNS,  KC_TRNS, KC_TRNS,    KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,
-        KC_TRNS,  KC_TRNS, KC_TRNS, EE_CLR, QK_BOOT, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,    KC_TRNS,  KC_TRNS, KC_TRNS,    KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,
+        KC_TRNS,  DIAG, KC_TRNS, EE_CLR, QK_BOOT, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,    KC_TRNS,  KC_TRNS, KC_TRNS,    KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,
         KC_TRNS, KC_TRNS,  SOCDON, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,                                            KC_TRNS, KC_TRNS, KC_TRNS,
         KC_TRNS,    KC_TRNS, SOCDOFF, KC_TRNS, KC_TRNS, QK_RBT, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,  KC_TRNS, KC_TRNS,                             KC_TRNS,             KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,
         KC_TRNS, PDF(_OSX), KC_TRNS,                          KC_TRNS,                             KC_TRNS, KC_TRNS, KC_TRNS,  KC_TRNS,   KC_TRNS, KC_TRNS, KC_TRNS,    KC_TRNS,            KC_TRNS
@@ -114,6 +116,64 @@ static const uint8_t REP_DELAY_MS[] PROGMEM = {
   } return false
 
 static bool socd_cleaner_enabled = false;
+
+// Typed diagnostics: FN+Space+Q on _CT types a status report.
+#define DIAG_DELAY_MS 4
+#define DIAG_STR(str) send_string_with_delay_P(PSTR(str), DIAG_DELAY_MS)
+
+extern uint16_t cal_thresholds[CAPSENSE_CAL_BINS];
+
+static void diag_hex(uint32_t value, uint8_t digits) {
+  for (int8_t shift = (digits - 1) * 4; shift >= 0; shift -= 4) {
+    uint8_t nibble = (value >> shift) & 0xf;
+    send_char_with_delay(nibble < 10 ? '0' + nibble : 'a' + nibble - 10, DIAG_DELAY_MS);
+  }
+}
+
+static void type_diagnostics(void) {
+  led_t leds = host_keyboard_led_state();
+
+  DIAG_STR("\n");
+  DIAG_STR(QMK_KEYBOARD "/" QMK_KEYMAP " " QMK_VERSION "\n");
+  DIAG_STR(QMK_BUILDDATE "\n");
+
+  DIAG_STR("layer ");
+  diag_hex(get_highest_layer(layer_state), 1);
+  DIAG_STR(" def ");
+  diag_hex(get_highest_layer(default_layer_state), 1);
+  DIAG_STR(" mods ");
+  diag_hex(get_mods(), 2);
+
+  DIAG_STR("\nleds ");
+  diag_hex(leds.num_lock, 1);
+  diag_hex(leds.caps_lock, 1);
+  diag_hex(leds.scroll_lock, 1);
+  DIAG_STR(" nkro ");
+  diag_hex(keymap_config.nkro, 1);
+  DIAG_STR(" ra ");
+  diag_hex(keymap_config.swap_ralt_rgui, 1);
+  DIAG_STR(" cc ");
+  diag_hex(keymap_config.swap_control_capslock, 1);
+  DIAG_STR(" socd ");
+  diag_hex(socd_cleaner_enabled, 1);
+
+  DIAG_STR("\nuptime ");
+  diag_hex(timer_read32() / 1000, 8);
+  DIAG_STR("s");
+
+  DIAG_STR("\ncal");
+  for (uint8_t i = 0; i < CAPSENSE_CAL_BINS; i++) {
+    DIAG_STR(" ");
+    diag_hex(cal_thresholds[i], 4);
+  }
+
+  DIAG_STR("\nmat");
+  for (uint8_t i = 0; i < MATRIX_ROWS; i++) {
+    DIAG_STR(" ");
+    diag_hex(matrix_get_row(i), 4);
+  }
+  DIAG_STR("\n");
+}
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
   if (socd_cleaner_enabled) {
@@ -177,6 +237,11 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
       socd_cleaner_enabled = false;
     }
     break;
+  case DIAG:  // Type diagnostics.
+    if (record->event.pressed) {
+      type_diagnostics();
+    }
+    return false;
   }
   return true;
 }

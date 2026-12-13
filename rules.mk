@@ -24,7 +24,6 @@ RGBLIGHT_ENABLE = no        # Enable keyboard RGB underglow
 MIDI_ENABLE = no            # MIDI support
 BLUETOOTH_ENABLE = no       # Enable Bluetooth with the Adafruit EZ-Key HID
 AUDIO_ENABLE = no           # Audio output on port C6
-FAUXCLICKY_ENABLE = no      # Use buzzer to emulate clicky switches
 HD44780_ENABLE = no         # Enable support for HD44780 based LCDs
 RAW_ENABLE = no # Does not work yet
 
@@ -32,4 +31,6 @@ LTO_ENABLE = yes
 
 CUSTOM_MATRIX=lite
 SRC += matrix.c util_comm.c
-#HAPTIC_ENABLE += SOLENOID
+# Solenoid (xwhatsit driver board): also drop NO_HAPTIC_MOD from config.h, otherwise this fails to compile with NO_ACTION_TAPPING.
+# HAPTIC_ENABLE = yes
+# HAPTIC_DRIVER = solenoid

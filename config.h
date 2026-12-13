@@ -17,9 +17,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #pragma once
 
-#undef BOOTMAGIC_ENABLE
-#undef BOOTMAGIC_LITE
-
 /* key matrix size */
 #define MATRIX_ROWS 8
 #define MATRIX_COLS 16
@@ -41,11 +38,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 /* COL2ROW, ROW2COL*/
 //#define DIODE_DIRECTION COL2ROW
-
-/*
- * Split Keyboard specific options, make sure you have 'SPLIT_KEYBOARD = yes' in your rules.mk, and define SOFT_SERIAL_PIN.
- */
-#define SOFT_SERIAL_PIN D0  // or D1, D2, D3, E6
 
 // #define BACKLIGHT_PIN B7
 // #define BACKLIGHT_BREATHING
@@ -78,9 +70,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 //   #define RGBLIGHT_EFFECT_BREATHE_CENTER 1.85  // 1 to 2.7
 //   #define RGBLIGHT_EFFECT_BREATHE_MAX    255   // 0 to 255
 // #endif
-
-/* Debounce reduces chatter (unintended double-presses) - set 0 if debouncing is not needed */
-#define DEBOUNCE 5
 
 /* define if matrix has ghost (lacks anti-ghosting diodes) */
 //#define MATRIX_HAS_GHOST
@@ -239,10 +228,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #endif
 */
 
-/* Bootmagic Lite key configuration */
-#define BOOTMAGIC_LITE_ROW 0
-#define BOOTMAGIC_LITE_COLUMN 0
-
 #define CONTROLLER_IS_XWHATSIT_MODEL_F_OR_WCASS_MODEL_F
 //#define CONTROLLER_IS_XWHATSIT_BEAMSPRING_REV_4
 //#define CONTROLLER_IS_THROUGH_HOLE_BEAMSPRING
@@ -259,7 +244,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 // #define CAPSENSE_CAL_ENABLED 0
 // #define CAPSENSE_CAL_DEBUG 1
 #define CAPSENSE_CAL_DEBUG 0
-#define CAPSENSE_CAL_AUTOSAVE 0
 #define CAPSENSE_CAL_INIT_REPS 16
 #define CAPSENSE_CAL_EACHKEY_REPS 16
 #define CAPSENSE_CAL_BINS 5
@@ -281,13 +265,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #define HAPTIC_OFF_IN_LOW_POWER 1
 // Change this if you are using a different pin for the solenoid:
 #define SOLENOID_PIN B3
-// If you are not using a solenoid then comment out the above, and also in rules.mk, remove "HAPTIC_ENABLE += SOLENOID"
+// If you are not using a solenoid then comment out the above, and leave HAPTIC disabled in rules.mk.
 // You can also tune the following for your solenoid:
 #define SOLENOID_DEFAULT_DWELL 20
 #define SOLENOID_MIN_DWELL 20
 //#define SOLENOID_MAX_DWELL 100
 #define NO_HAPTIC_MOD
-#define HAPTIC_EXCLUSION_KEYS 1
 
 // If the lock lights are not used, then please don't define the below pins,
 // or leave them set as unused pins:
@@ -298,10 +281,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 //#define LED_NUM_LOCK_PIN B5
 //#define LED_CAPS_LOCK_PIN B6
 //#define LED_SCROLL_LOCK_PIN B4
-// Since solenoid support is enabled by default, the above lock light pin
-// assignments are disabled by default.
-// Instead the more common Num Lock and Caps Lock are assigned the following
-// way by default, and this can be used in combination with the solenoid:
+// Since the stock solenoid header uses B6/B7, the lock light pin assignments
+// above are not used here. The assignments below work with a solenoid wired
+// to SOLENOID_PIN (B3):
 #define LED_NUM_LOCK_PIN B5
 #define LED_CAPS_LOCK_PIN B6
 #define LED_SCROLL_LOCK_PIN B4
