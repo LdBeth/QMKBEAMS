@@ -15,6 +15,7 @@
  */
 
 #include "quantum.h"
+#include "gpio.h"
 #include "matrix_manipulate.h"
 #include <string.h>
 #ifdef NUMLOCK_SELECTS_LAYER1
@@ -59,13 +60,13 @@ static inline uint8_t read_rows(void)
 
 void dac_init(void)
 {
-    writePin(CAPSENSE_DAC_NCS, 1);
-    setPinOutput(CAPSENSE_DAC_NCS);
-    setPinOutput(CAPSENSE_DAC_SCK);
-    setPinOutput(CAPSENSE_DAC_SDI);
-    writePin(CAPSENSE_DAC_NCS, 1);
-    writePin(CAPSENSE_DAC_SCK, 0);
-    writePin(CAPSENSE_DAC_SDI, 0);
+    gpio_write_pin(CAPSENSE_DAC_NCS, 1);
+    gpio_set_pin_output(CAPSENSE_DAC_NCS);
+    gpio_set_pin_output(CAPSENSE_DAC_SCK);
+    gpio_set_pin_output(CAPSENSE_DAC_SDI);
+    gpio_write_pin(CAPSENSE_DAC_NCS, 1);
+    gpio_write_pin(CAPSENSE_DAC_SCK, 0);
+    gpio_write_pin(CAPSENSE_DAC_SDI, 0);
 }
 
 void dac_write_threshold(uint16_t value)
@@ -80,16 +81,16 @@ void dac_write_threshold(uint16_t value)
     #define BUF_BIT 14;
     value |= buffered << BUF_BIT;
 
-    writePin(CAPSENSE_DAC_NCS, 0);
+    gpio_write_pin(CAPSENSE_DAC_NCS, 0);
     int i;
     for (i=0;i<16;i++)
     {
-        writePin(CAPSENSE_DAC_SDI, (value >> 15) & 1);
+        gpio_write_pin(CAPSENSE_DAC_SDI, (value >> 15) & 1);
         value <<= 1;
-        writePin(CAPSENSE_DAC_SCK, 1);
-        writePin(CAPSENSE_DAC_SCK, 0);
+        gpio_write_pin(CAPSENSE_DAC_SCK, 1);
+        gpio_write_pin(CAPSENSE_DAC_SCK, 0);
     }
-    writePin(CAPSENSE_DAC_NCS, 1);
+    gpio_write_pin(CAPSENSE_DAC_NCS, 1);
     wait_us(CAPSENSE_DAC_SETTLE_TIME_US);
 }
 
@@ -97,30 +98,30 @@ void dac_write_threshold(uint16_t value)
 
 void dac_init(void)
 {
-    setPinOutput(CAPSENSE_DAC_SCLK);
-    setPinOutput(CAPSENSE_DAC_DIN);
-    setPinOutput(CAPSENSE_DAC_SYNC_N);
-    writePin(CAPSENSE_DAC_SYNC_N, 1);
-    writePin(CAPSENSE_DAC_SCLK, 0);
-    writePin(CAPSENSE_DAC_SCLK, 1);
-    writePin(CAPSENSE_DAC_SCLK, 0);
+    gpio_set_pin_output(CAPSENSE_DAC_SCLK);
+    gpio_set_pin_output(CAPSENSE_DAC_DIN);
+    gpio_set_pin_output(CAPSENSE_DAC_SYNC_N);
+    gpio_write_pin(CAPSENSE_DAC_SYNC_N, 1);
+    gpio_write_pin(CAPSENSE_DAC_SCLK, 0);
+    gpio_write_pin(CAPSENSE_DAC_SCLK, 1);
+    gpio_write_pin(CAPSENSE_DAC_SCLK, 0);
 }
 
 void dac_write_threshold(uint16_t value)
 {
     value <<= 2; // The two LSB bits of this DAC are don't care.
-    writePin(CAPSENSE_DAC_SYNC_N, 0);
+    gpio_write_pin(CAPSENSE_DAC_SYNC_N, 0);
     int i;
     for (i=0;i<16;i++)
     {
-        writePin(CAPSENSE_DAC_DIN, (value >> 15) & 1);
+        gpio_write_pin(CAPSENSE_DAC_DIN, (value >> 15) & 1);
         value <<= 1;
-        writePin(CAPSENSE_DAC_SCLK, 1);
-        writePin(CAPSENSE_DAC_SCLK, 0);
+        gpio_write_pin(CAPSENSE_DAC_SCLK, 1);
+        gpio_write_pin(CAPSENSE_DAC_SCLK, 0);
     }
-    writePin(CAPSENSE_DAC_SYNC_N, 1);
-    writePin(CAPSENSE_DAC_SCLK, 1);
-    writePin(CAPSENSE_DAC_SCLK, 0);
+    gpio_write_pin(CAPSENSE_DAC_SYNC_N, 1);
+    gpio_write_pin(CAPSENSE_DAC_SCLK, 1);
+    gpio_write_pin(CAPSENSE_DAC_SCLK, 0);
     wait_us(CAPSENSE_DAC_SETTLE_TIME_US);
 }
 
@@ -131,36 +132,36 @@ void dac_write_threshold(uint16_t value)
 
 void shift_select_nothing(void)
 {
-    writePin(CAPSENSE_SHIFT_DIN, 0);
+    gpio_write_pin(CAPSENSE_SHIFT_DIN, 0);
     int i;
     for (i=0;i<SHIFT_BITS;i++)
     {
-        writePin(CAPSENSE_SHIFT_SHCP, 1);
-        writePin(CAPSENSE_SHIFT_SHCP, 0);
+        gpio_write_pin(CAPSENSE_SHIFT_SHCP, 1);
+        gpio_write_pin(CAPSENSE_SHIFT_SHCP, 0);
     }
-    writePin(CAPSENSE_SHIFT_STCP, 1);
-    writePin(CAPSENSE_SHIFT_STCP, 0);
+    gpio_write_pin(CAPSENSE_SHIFT_STCP, 1);
+    gpio_write_pin(CAPSENSE_SHIFT_STCP, 0);
 }
 
 void shift_data(uint32_t data, int data_idle, int shcp_idle, int stcp_idle)
 {
     int i;
-    writePin(CAPSENSE_SHIFT_SHCP, 0);
-    writePin(CAPSENSE_SHIFT_STCP, 0);
+    gpio_write_pin(CAPSENSE_SHIFT_SHCP, 0);
+    gpio_write_pin(CAPSENSE_SHIFT_STCP, 0);
     for (i=SHIFT_BITS-1; i>=0; i--)
     {
-        writePin(CAPSENSE_SHIFT_DIN, (data >> (SHIFT_BITS - 1)) & 1);
-        writePin(CAPSENSE_SHIFT_SHCP, 1);
+        gpio_write_pin(CAPSENSE_SHIFT_DIN, (data >> (SHIFT_BITS - 1)) & 1);
+        gpio_write_pin(CAPSENSE_SHIFT_SHCP, 1);
         if (!((i == 0) && (shcp_idle))) {
-            writePin(CAPSENSE_SHIFT_SHCP, 0);
+            gpio_write_pin(CAPSENSE_SHIFT_SHCP, 0);
         }
         data <<= 1;
     }
-    writePin(CAPSENSE_SHIFT_STCP, 1);
+    gpio_write_pin(CAPSENSE_SHIFT_STCP, 1);
     if (!stcp_idle) {
-        writePin(CAPSENSE_SHIFT_STCP, 0);
+        gpio_write_pin(CAPSENSE_SHIFT_STCP, 0);
     }
-    writePin(CAPSENSE_SHIFT_DIN, !!data_idle);
+    gpio_write_pin(CAPSENSE_SHIFT_DIN, !!data_idle);
 }
 
 void shift_select_col_no_strobe(uint8_t col)
@@ -168,28 +169,28 @@ void shift_select_col_no_strobe(uint8_t col)
     int i;
     for (i=SHIFT_BITS-1; i>=0; i--)
     {
-        writePin(CAPSENSE_SHIFT_DIN, !!(col == i));
-        writePin(CAPSENSE_SHIFT_SHCP, 1);
-        writePin(CAPSENSE_SHIFT_SHCP, 0);
+        gpio_write_pin(CAPSENSE_SHIFT_DIN, !!(col == i));
+        gpio_write_pin(CAPSENSE_SHIFT_SHCP, 1);
+        gpio_write_pin(CAPSENSE_SHIFT_SHCP, 0);
     }
 }
 
 static inline void shift_select_col(uint8_t col)
 {
     shift_select_col_no_strobe(col);
-    writePin(CAPSENSE_SHIFT_STCP, 1);
-    writePin(CAPSENSE_SHIFT_STCP, 0);
+    gpio_write_pin(CAPSENSE_SHIFT_STCP, 1);
+    gpio_write_pin(CAPSENSE_SHIFT_STCP, 0);
 }
 
 void shift_init(void)
 {
-    setPinOutput(CAPSENSE_SHIFT_DIN);
-    setPinOutput(CAPSENSE_SHIFT_OE);
-    setPinOutput(CAPSENSE_SHIFT_STCP);
-    setPinOutput(CAPSENSE_SHIFT_SHCP);
-    writePin(CAPSENSE_SHIFT_OE, 0);
-    writePin(CAPSENSE_SHIFT_STCP, 0);
-    writePin(CAPSENSE_SHIFT_SHCP, 0);
+    gpio_set_pin_output(CAPSENSE_SHIFT_DIN);
+    gpio_set_pin_output(CAPSENSE_SHIFT_OE);
+    gpio_set_pin_output(CAPSENSE_SHIFT_STCP);
+    gpio_set_pin_output(CAPSENSE_SHIFT_SHCP);
+    gpio_write_pin(CAPSENSE_SHIFT_OE, 0);
+    gpio_write_pin(CAPSENSE_SHIFT_STCP, 0);
+    gpio_write_pin(CAPSENSE_SHIFT_SHCP, 0);
     shift_select_nothing();
     wait_us(CAPSENSE_KEYBOARD_SETTLE_TIME_US);
 }
@@ -641,23 +642,23 @@ void set_leds(int num_lock, int caps_lock, int scroll_lock)
 {
     #if defined(LED_NUM_LOCK_PIN)
         #if defined(LED_NUM_LOCK_ACTIVE_LOW)
-            writePin(LED_NUM_LOCK_PIN, !num_lock);
+            gpio_write_pin(LED_NUM_LOCK_PIN, !num_lock);
         #else
-            writePin(LED_NUM_LOCK_PIN, num_lock);
+            gpio_write_pin(LED_NUM_LOCK_PIN, num_lock);
         #endif
     #endif
     #if defined(LED_CAPS_LOCK_PIN)
         #if defined(LED_CAPS_LOCK_ACTIVE_LOW)
-            writePin(LED_CAPS_LOCK_PIN, !caps_lock);
+            gpio_write_pin(LED_CAPS_LOCK_PIN, !caps_lock);
         #else
-            writePin(LED_CAPS_LOCK_PIN, caps_lock);
+            gpio_write_pin(LED_CAPS_LOCK_PIN, caps_lock);
         #endif
     #endif
     #if defined(LED_SCROLL_LOCK_PIN)
         #if defined(LED_SCROLL_LOCK_ACTIVE_LOW)
-            writePin(LED_SCROLL_LOCK_PIN, !scroll_lock);
+            gpio_write_pin(LED_SCROLL_LOCK_PIN, !scroll_lock);
         #else
-            writePin(LED_SCROLL_LOCK_PIN, scroll_lock);
+            gpio_write_pin(LED_SCROLL_LOCK_PIN, scroll_lock);
         #endif
     #endif
 }
@@ -665,9 +666,9 @@ void set_leds(int num_lock, int caps_lock, int scroll_lock)
 #if defined(LED_NON_BASE_LAYER_PIN)
 void set_led_non_base_layer(uint8_t value) {
     #if defined(LED_NON_BASE_LAYER_ACTIVE_LOW)
-        writePin(LED_NON_BASE_LAYER_PIN, !value);
+        gpio_write_pin(LED_NON_BASE_LAYER_PIN, !value);
     #else
-        writePin(LED_NON_BASE_LAYER_PIN, !!value);
+        gpio_write_pin(LED_NON_BASE_LAYER_PIN, !!value);
     #endif
 }
 
@@ -697,16 +698,16 @@ void real_keyboard_init_basic(void)
     SETUP_UNUSED_PINS();
 
     #if defined(LED_NUM_LOCK_PIN)
-        setPinOutput(LED_NUM_LOCK_PIN);
+        gpio_set_pin_output(LED_NUM_LOCK_PIN);
     #endif
     #if defined(LED_CAPS_LOCK_PIN)
-        setPinOutput(LED_CAPS_LOCK_PIN);
+        gpio_set_pin_output(LED_CAPS_LOCK_PIN);
     #endif
     #if defined(LED_SCROLL_LOCK_PIN)
-        setPinOutput(LED_SCROLL_LOCK_PIN);
+        gpio_set_pin_output(LED_SCROLL_LOCK_PIN);
     #endif
     #if defined(LED_NON_BASE_LAYER_PIN)
-        setPinOutput(LED_NON_BASE_LAYER_PIN);
+        gpio_set_pin_output(LED_NON_BASE_LAYER_PIN);
         set_led_non_base_layer(0);
     #endif
     set_leds(0, 0, 0);
@@ -739,15 +740,15 @@ void real_keyboard_init_basic(void)
     #endif
     #if defined(CONTROLLER_IS_THROUGH_HOLE_BEAMSPRING) || defined(CONTROLLER_IS_THROUGH_HOLE_MODEL_F)
         // Disable on-board leds.
-        setPinOutput(D5);
-        writePin(D5, 1);
-        setPinOutput(B0);
-        writePin(B0, 1);
+        gpio_set_pin_output(D5);
+        gpio_write_pin(D5, 1);
+        gpio_set_pin_output(B0);
+        gpio_write_pin(B0, 1);
     #endif
     #ifdef USING_SOLENOID_ENABLE_PIN
         // ^^ this must be defined in config.h if you are using and xwhatsit type solenoid
-        setPinOutput(USING_SOLENOID_ENABLE_PIN);
-        writePin(USING_SOLENOID_ENABLE_PIN, 1);
+        gpio_set_pin_output(USING_SOLENOID_ENABLE_PIN);
+        gpio_write_pin(USING_SOLENOID_ENABLE_PIN, 1);
     #endif
     #if MATRIX_EXTRA_DIRECT_ROWS
         for (int row=0; row<MATRIX_EXTRA_DIRECT_ROWS; row++) {
@@ -755,9 +756,9 @@ void real_keyboard_init_basic(void)
                 pin_t pin = extra_direct_pins[row][col];
                 if (pin != NO_PIN) {
                     #if MATRIX_EXTRA_DIRECT_PINS_NEED_INTERNAL_PULLUP
-                        setPinInputHigh(pin);
+                        gpio_set_pin_input_high(pin);
                     #else
-                        setPinInput(pin);
+                        gpio_set_pin_input(pin);
                     #endif
                 }
             }
@@ -957,7 +958,7 @@ void matrix_scan_raw(matrix_row_t current_matrix[]) {
         for (int col=0; col<MATRIX_EXTRA_DIRECT_COLS; col++) {
             pin_t pin = extra_direct_pins[row][col];
             if (pin != NO_PIN) {
-                uint8_t value = !!readPin(pin);
+                uint8_t value = !!gpio_read_pin(pin);
                 #if MATRIX_EXTRA_DIRECT_PINS_ACTIVE_LOW
                     value = !value;
                 #endif

@@ -12,7 +12,7 @@
         "nkro": true
     },
     "processor": "atmega32u2",
-    "url": "",
+    "url": "https://github.com/LdBeth/QMKBEAMS",
     "usb": {
         "device_version": "2.1.1",
         "pid": "0x4704",

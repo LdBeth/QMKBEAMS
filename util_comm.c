@@ -207,9 +207,9 @@ void raw_hid_receive_kb(uint8_t *data, uint8_t length) {
                     stcp_idle = data[9];
                 }
                 shift_data(shdata, data_idle, shcp_idle, stcp_idle);
-                response[3] = readPin(CAPSENSE_SHIFT_DIN);
-                response[4] = readPin(CAPSENSE_SHIFT_SHCP);
-                response[5] = readPin(CAPSENSE_SHIFT_STCP);
+                response[3] = gpio_read_pin(CAPSENSE_SHIFT_DIN);
+                response[4] = gpio_read_pin(CAPSENSE_SHIFT_SHCP);
+                response[5] = gpio_read_pin(CAPSENSE_SHIFT_STCP);
                 break;
             }
         case UTIL_COMM_SET_DAC_VALUE:
