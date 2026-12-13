@@ -618,7 +618,15 @@ void calibration(void)
         if ((cal_thresholds_max[i] == 0xFFFFU) || (cal_thresholds_min[i] == 0xFFFFU)) {
             bin_signal_level = cal_thresholds[i];
         } else {
-            bin_signal_level = (cal_thresholds_max[i] + cal_thresholds_min[i]) / 2;
+#ifdef CAPSENSE_CONDUCTIVE_PLASTIC_IS_PUSHED_DOWN_ON_KEYPRESS
+            // Use the highest resting level in the bin, so the threshold (level + offset)
+            // stays above every key's resting level and no key self-triggers.
+            bin_signal_level = cal_thresholds_max[i];
+#else
+            // Use the lowest resting level in the bin, so the threshold (level - offset)
+            // stays below every key's resting level and no key self-triggers.
+            bin_signal_level = cal_thresholds_min[i];
+#endif
         }
         #ifdef CAPSENSE_CONDUCTIVE_PLASTIC_IS_PUSHED_DOWN_ON_KEYPRESS
         if ((bin_signal_level + CAPSENSE_CAL_THRESHOLD_OFFSET) > CAPSENSE_DAC_MAX)
