@@ -78,7 +78,7 @@ void dac_write_threshold(uint16_t value)
     #define MCP_DAC_GAIN_1X 1
     #define nGA_BIT 13
     value |= MCP_DAC_GAIN_1X << nGA_BIT;
-    #define BUF_BIT 14;
+    #define BUF_BIT 14
     value |= buffered << BUF_BIT;
 
     gpio_write_pin(CAPSENSE_DAC_NCS, 0);
@@ -425,6 +425,48 @@ void test_v2(void) {
 
 #define TRACKING_REPS 16
 
+void set_leds(int num_lock, int caps_lock, int scroll_lock);
+
+// Blink all lock LEDs while the initial calibration is running.
+#ifndef CAPSENSE_CAL_LED_BLINK_INTERVAL_MS
+#    define CAPSENSE_CAL_LED_BLINK_INTERVAL_MS 100
+#endif
+
+#if defined(LED_NUM_LOCK_PIN) || defined(LED_CAPS_LOCK_PIN) || defined(LED_SCROLL_LOCK_PIN)
+static bool calibration_led_active = false;
+static bool calibration_led_on = false;
+static uint16_t calibration_led_last_toggle = 0;
+
+static void calibration_led_start(void)
+{
+    calibration_led_active = true;
+    calibration_led_on = true;
+    calibration_led_last_toggle = timer_read();
+    set_leds(1, 1, 1);
+}
+
+static void calibration_led_tick(void)
+{
+    if (!calibration_led_active) return;
+    uint16_t now = timer_read();
+    if ((uint16_t)(now - calibration_led_last_toggle) >= CAPSENSE_CAL_LED_BLINK_INTERVAL_MS) {
+        calibration_led_last_toggle = now;
+        calibration_led_on = !calibration_led_on;
+        set_leds(calibration_led_on, calibration_led_on, calibration_led_on);
+    }
+}
+
+static void calibration_led_stop(void)
+{
+    calibration_led_active = false;
+    set_leds(0, 0, 0);
+}
+#else
+static void calibration_led_start(void) {}
+static void calibration_led_tick(void) {}
+static void calibration_led_stop(void) {}
+#endif
+
 uint16_t measure_middle(uint8_t col, uint8_t row, uint8_t time, uint8_t reps)
 {
     uint8_t reps_div2 = reps / 2;
@@ -437,6 +479,7 @@ uint16_t measure_middle(uint8_t col, uint8_t row, uint8_t time, uint8_t reps)
         uint8_t i;
         for (i=0;i<reps;i++)
         {
+            calibration_led_tick();
             sum += (test_single(col, time, NULL) >> row) & 1;
         }
         if (sum < reps_div2)
@@ -532,6 +575,7 @@ uint16_t calibration_measure_all_valid_keys(uint8_t time, uint8_t reps, bool loo
             uint8_t physical_col = CAPSENSE_KEYMAP_COL_TO_PHYSICAL_COL(col);
             uint8_t i;
             for (i=0;i<reps;i++) {
+                calibration_led_tick();
                 if (looking_for_all_zero)
                 {
                     uint8_t all_zero = (test_single(physical_col, time, NULL) & valid_physical_rows) == 0;
@@ -572,6 +616,7 @@ static uint16_t cal_tr_allone;
 #endif
 void calibration(void)
 {
+    calibration_led_start();
     uint16_t cal_thresholds_max[CAPSENSE_CAL_BINS];
     uint16_t cal_thresholds_min[CAPSENSE_CAL_BINS];
     memset(cal_thresholds_max, 0xff, sizeof(cal_thresholds_max));
@@ -595,6 +640,7 @@ void calibration(void)
         uint8_t physical_col = CAPSENSE_KEYMAP_COL_TO_PHYSICAL_COL(col);
         uint8_t row;
         for (row = 0; row < MATRIX_CAPSENSE_ROWS; row++) {
+            calibration_led_tick();
             if (pgm_read_word(&keymaps[0][row][col]) != KC_NO) {
                 uint16_t threshold = measure_middle(physical_col, CAPSENSE_KEYMAP_ROW_TO_PHYSICAL_ROW(row), CAPSENSE_HARDCODED_SAMPLE_TIME, CAPSENSE_CAL_EACHKEY_REPS);
                 uint8_t besti = 0;
@@ -644,6 +690,7 @@ void calibration(void)
         }
         #endif
     }
+    calibration_led_stop();
 }
 
 void set_leds(int num_lock, int caps_lock, int scroll_lock)
@@ -936,10 +983,10 @@ void matrix_scan_raw(matrix_row_t current_matrix[]) {
                         d_tested = 1;
                     }
                     uint8_t physical_row = CAPSENSE_KEYMAP_ROW_TO_PHYSICAL_ROW(row);
-                    if (!((interference >> physical_row) & 1))
-                    {
-                        current_matrix[row] |= ((matrix_row_t)((d >> physical_row) & 1)) << col;
-                    }
+                    current_matrix[row] |= (((matrix_row_t)
+                                             (((interference >> physical_row) & 1) ?
+                                              (previous_matrix[row] >> col) :
+                                              (d >> physical_row)) & 1)) << col;
                 }
             }
         }
